@@ -226,3 +226,25 @@ Durante la instalación en Windows surgieron varios problemas, todos resueltos:
    dependencia de testing (`vfsstream`). Como esa dependencia no se
    instala con `--no-dev`, el error es inofensivo y no afecta a la
    aplicación.
+
+   8. **Error de conexión a la base de datos** (`Access denied for user
+   ''@'localhost'`) al levantar la aplicación, a pesar de que el `.env`
+   tenía las credenciales correctas. Se diagnosticó creando un script
+   temporal que comparaba `getenv()` con `$_ENV`, confirmando que
+   `getenv('DB_USERNAME')` devolvía `false` mientras que
+   `$_ENV['DB_USERNAME']` sí tenía el valor `"root"` correctamente.
+
+   La causa: la versión de PHP instalada vía XAMPP es un build **ZTS**
+   (Zend Thread Safe), que en Windows tiene un comportamiento conocido
+   donde `putenv()` (usado internamente por `vlucas/phpdotenv` para
+   cargar el `.env`) no siempre sincroniza correctamente con `getenv()`.
+
+   Se resolvió modificando `application/config/database.php` para usar
+   `$_ENV` como respaldo cuando `getenv()` falla:
+
+```php
+   'hostname' => getenv('DB_HOSTNAME') ?: ($_ENV['DB_HOSTNAME'] ?? 'localhost'),
+   'username' => getenv('DB_USERNAME') ?: ($_ENV['DB_USERNAME'] ?? ''),
+   'password' => getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? ''),
+   'database' => getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? ''),
+```
