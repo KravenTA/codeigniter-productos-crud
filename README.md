@@ -248,3 +248,47 @@ Durante la instalación en Windows surgieron varios problemas, todos resueltos:
    'password' => getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? ''),
    'database' => getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? ''),
 ```
+
+## Estructura del proyecto y flujo de una petición
+
+CodeIgniter 3 organiza el código en `application/` siguiendo el patrón MVC:
+
+- **Rutas**: `application/config/routes.php` — define el controlador por
+  defecto (`Productos`). CI3 usa rutas por convención: una URL como
+  `productos/editar/3` se traduce automáticamente a "controlador
+  Productos, método editar, parámetro 3", sin necesidad de declarar cada
+  ruta a mano.
+- **Controladores**: `application/controllers/Productos.php` — reciben
+  la petición, validan datos, llaman al modelo y cargan una vista.
+- **Modelos**: `application/models/Producto_model.php` — contienen toda
+  la lógica de acceso a la base de datos usando el Query Builder de
+  CodeIgniter.
+- **Vistas**: `application/views/productos/*.php` — solo se encargan de
+  mostrar HTML, sin lógica de negocio ni consultas a la base.
+- **Configuración**: `application/config/` (rutas, base de datos,
+  autoload, etc.).
+- **Dependencias**: gestionadas con Composer, declaradas en
+  `composer.json`.
+
+### Flujo de una petición (ejemplo: listar productos)
+
+1. El usuario visita `/productos` (o `/`, ya que es el controlador por
+   defecto).
+2. El router de CodeIgniter dirige la petición al método `index()` del
+   controlador `Productos`.
+3. El controlador llama a `Producto_model::obtener_todos()`, que ejecuta
+   una consulta `SELECT` ordenada por nombre usando el Query Builder.
+4. El modelo devuelve los resultados al controlador.
+5. El controlador carga la vista `productos/index.php`, pasándole los
+   datos.
+6. La vista recorre los productos con un `foreach` y genera el HTML de
+   la tabla, que se envía de vuelta al navegador.
+
+## Análisis del CRUD
+
+| Operación | ¿Dónde se implementa? | ¿Cómo funciona? |
+|---|---|---|
+| **Crear** | `Productos::crear()` + `Producto_model::crear()` | Si la petición es POST, valida los datos con `form_validation` (campos requeridos, tipos numéricos). Si pasa, el modelo ejecuta `$this->db->insert('productos', $datos)`. Redirige con un mensaje de éxito vía `flashdata`. |
+| **Consultar** | `Productos::index()` + `Producto_model::obtener_todos()` / `obtener($id)` | `obtener_todos()` corre `get('productos')->result()` ordenado por nombre. La vista escapa el texto con `html_escape()` para prevenir XSS. |
+| **Actualizar** | `Productos::editar($id)` + `Producto_model::obtener($id)` / `actualizar($id, $datos)` | Busca el producto por `id` (404 si no existe). Si la validación falla, conserva en el formulario lo que el usuario escribió en vez de los datos viejos de la BD. Si pasa, ejecuta `where('id', $id)->update(...)`. |
+| **Eliminar** | `Productos::eliminar($id)` + `Producto_model::eliminar($id)` | Ejecuta `where('id', $id)->delete('productos')`. La vista pide confirmación con `confirm()` en JavaScript antes de enviar el formulario, para evitar borrados accidentales. |
