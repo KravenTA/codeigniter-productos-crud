@@ -292,3 +292,51 @@ CodeIgniter 3 organiza el código en `application/` siguiendo el patrón MVC:
 | **Consultar** | `Productos::index()` + `Producto_model::obtener_todos()` / `obtener($id)` | `obtener_todos()` corre `get('productos')->result()` ordenado por nombre. La vista escapa el texto con `html_escape()` para prevenir XSS. |
 | **Actualizar** | `Productos::editar($id)` + `Producto_model::obtener($id)` / `actualizar($id, $datos)` | Busca el producto por `id` (404 si no existe). Si la validación falla, conserva en el formulario lo que el usuario escribió en vez de los datos viejos de la BD. Si pasa, ejecuta `where('id', $id)->update(...)`. |
 | **Eliminar** | `Productos::eliminar($id)` + `Producto_model::eliminar($id)` | Ejecuta `where('id', $id)->delete('productos')`. La vista pide confirmación con `confirm()` en JavaScript antes de enviar el formulario, para evitar borrados accidentales. |
+
+## Buenas prácticas investigadas (CodeIgniter)
+
+Fuente: [Documentación oficial de seguridad de CodeIgniter 3](https://codeigniter.com/userguide3/general/security.html).
+
+1. **Separación de responsabilidades (patrón MVC).** El controlador
+   nunca escribe SQL, el modelo nunca genera HTML, la vista nunca
+   consulta la base de datos. Cada capa tiene una sola responsabilidad,
+   lo que facilita mantener y escalar el proyecto. Se ve reflejado en
+   `Productos.php` (controlador), `Producto_model.php` (modelo) y
+   `views/productos/*.php` (vistas).
+
+2. **Validar, filtrar y escapar los datos de entrada.** La
+   documentación oficial recomienda un proceso de tres pasos antes de
+   aceptar cualquier dato externo: validar tipo/tamaño, filtrar
+   asumiendo que está contaminado, y escapar antes de guardar o mostrar.
+   El proyecto lo aplica con `form_validation` al crear/editar
+   productos, y con `html_escape()` al mostrarlos en la vista.
+
+3. **No confiar en ningún dato externo al código propio.** Esto no
+   aplica solo a `$_POST`/`$_GET`, sino también a cookies, cabeceras
+   HTTP y cualquier dato que no haya sido generado directamente por el
+   propio código de la aplicación.
+
+4. **El filtrado XSS se hace en la salida, nunca en la entrada.**
+   Filtrar datos al momento de guardarlos puede modificarlos de forma
+   indeseada (por ejemplo, corromper contraseñas). Por eso el escape
+   (`html_escape()`) se hace al mostrar los datos, no al recibirlos.
+
+5. **Protección CSRF integrada.** CodeIgniter activa protección CSRF
+   automáticamente en toda petición que no sea GET, siempre que esté
+   habilitada en `config/config.php` y los formularios estén
+   correctamente armados con `form_open()`.
+
+6. **Manejo correcto de contraseñas** (relevante si el proyecto del
+   módulo maneja usuarios/login). Nunca texto plano ni Base64; siempre
+   usar hashing fuerte como BCrypt, nunca algoritmos débiles como MD5 o
+   SHA1.
+
+7. **Configurar el entorno correctamente (`development` vs
+   `production`).** En producción conviene desactivar `display_errors`
+   para no exponer información sensible en los errores de PHP. Esto se
+   controla con la constante `ENVIRONMENT` en `index.php`.
+
+Son importantes porque el proyecto de CodeIgniter que exploramos ya
+aplica varias de estas prácticas de forma real (separación MVC,
+validación y escape de datos), lo cual sirve como referencia directa
+para replicarlas en el proyecto del módulo.
