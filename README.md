@@ -365,3 +365,107 @@ aplica dos de las prácticas anteriores:
   está activada (`TRUE`). Los formularios del proyecto usan
   `form_open()` en vez de `<form>` manual, por lo que CodeIgniter
   inyecta el token CSRF automáticamente en cada uno.
+
+  ## Reflexión técnica
+
+**1. ¿Qué fue lo que más te costó entender del framework?**
+
+Lo que más me costó entender fue un error de conexión a la base de datos
+que aparecía a pesar de que mi archivo `.env` tenía las credenciales
+correctas. Al investigar, descubrí que el problema no estaba en mi
+configuración, sino en cómo mi versión de PHP en Windows (un build
+llamado ZTS) maneja la función `getenv()`: aunque la librería que carga
+el `.env` sí guardaba los valores correctamente en `$_ENV`, `getenv()`
+no los detectaba. Lo comprobé creando un pequeño script de prueba que
+comparaba ambos métodos. Esto me enseñó que no todos los errores están
+en el código que uno escribe — a veces el problema está en cómo
+interactúan el framework, el lenguaje y el sistema operativo entre sí, y
+que aislar el problema con pruebas pequeñas es más efectivo que adivinar
+la causa.
+
+**2. ¿Qué parte de la estructura del proyecto te pareció más importante?**
+
+La parte que me pareció más importante fue el controlador, porque es el
+punto donde todo se conecta: recibe la petición del usuario, decide qué
+validar, le pide los datos al modelo, y elige qué vista mostrar con esos
+datos. Entender el controlador me ayudó a entender el resto de la
+estructura, porque desde ahí se puede seguir el rastro hacia el modelo
+(para ver cómo se accede a la base de datos) y hacia la vista (para ver
+cómo se muestra la información). Es como el "director de orquesta" del
+framework: no hace el trabajo pesado él mismo, pero coordina quién lo
+hace.
+
+**3. Explica con tus propias palabras cómo funciona una petición desde
+que el usuario realiza una acción hasta que obtiene una respuesta.**
+
+Cuando el usuario entra a la página principal, el navegador manda una
+petición al servidor pidiendo la URL `/productos`. El router de
+CodeIgniter recibe esa URL y, siguiendo la convención del framework, la
+traduce automáticamente al controlador `Productos` y su método
+`index()`, sin que haya que declarar esa ruta a mano. Dentro del
+controlador, se llama al modelo `Producto_model`, específicamente al
+método `obtener_todos()`, que se conecta a la base de datos y ejecuta
+una consulta SQL (armada con el Query Builder) para traer todos los
+productos ordenados por nombre. El modelo devuelve esos resultados al
+controlador, y el controlador se los pasa a la vista
+`productos/index.php`. La vista recorre esa lista con un `foreach` y
+genera el HTML de la tabla con cada producto. Finalmente, ese HTML se
+envía de vuelta al navegador, y el usuario ve la lista de productos en
+pantalla.
+
+**4. Menciona al menos 3 buenas prácticas que encontraste durante tu
+investigación y explica por qué son importantes.**
+
+Durante mi investigación encontré varias buenas prácticas, pero tres me
+parecieron especialmente importantes:
+
+- **La separación de responsabilidades (patrón MVC).** Es importante
+  porque cada pieza del código tiene un solo trabajo: el controlador
+  coordina, el modelo habla con la base de datos, y la vista solo
+  muestra HTML. Esto lo comprobé en la práctica al probar el CRUD
+  completo: nunca vi lógica de negocio mezclada con SQL, ni SQL
+  mezclado con HTML. Si algo falla, sé exactamente en qué archivo
+  buscar.
+- **Validar, filtrar y escapar los datos de entrada.** Es importante
+  porque protege la aplicación de datos maliciosos o mal formados,
+  tanto al guardar información en la base de datos como al mostrarla
+  de vuelta al usuario. Lo vi funcionando al crear y editar productos
+  (la validación evita guardar datos incorrectos) y en la vista de
+  listado, que usa `html_escape()` para evitar que el navegador
+  interprete el contenido como código.
+- **La protección CSRF activada por defecto.** Es importante porque
+  previene que un atacante pueda enviar peticiones falsas a nombre de
+  un usuario sin que este se dé cuenta. Lo interesante es que, como usé
+  el proyecto sin modificarlo, esta protección estuvo funcionando en
+  cada formulario que probé (crear, editar, eliminar) sin que yo
+  tuviera que hacer nada extra para activarla.
+
+**5. Menciona al menos un problema técnico que encontraste y explica
+cómo lo solucionaste.**
+
+El problema técnico más significativo que encontré fue un error de
+conexión a la base de datos (`Access denied for user ''@'localhost'`) a
+pesar de tener las credenciales correctas en el archivo `.env`. Lo
+solucioné creando un script de diagnóstico temporal que comparaba los
+valores de `getenv()` contra `$_ENV`, lo cual reveló que `getenv()`
+devolvía `false` mientras `$_ENV` sí tenía el valor correcto. La causa
+era un comportamiento conocido de los builds ZTS de PHP en Windows,
+donde `putenv()` (usado por la librería que carga el `.env`) no siempre
+sincroniza bien con `getenv()`. La solución fue modificar
+`application/config/database.php` para que usara `$_ENV` como respaldo
+cuando `getenv()` fallara.
+
+**6. ¿Qué aprendiste durante esta actividad que consideras que te será
+útil para el proyecto del módulo?**
+
+Lo que más creo que me va a servir para el proyecto del módulo es,
+primero, el flujo de trabajo con Git: aprender a hacer commits pequeños
+y descriptivos que representen avances reales, en vez de subir todo de
+una sola vez al final. Segundo, saber instalar y configurar un entorno
+de desarrollo PHP desde cero (PHP, Composer, MySQL, variables de
+entorno), porque ahora entiendo qué hace cada pieza y no solo sigo pasos
+sin saber por qué. Y tercero, las buenas prácticas de CodeIgniter que
+investigué y vi aplicadas en código real —como la separación MVC, la
+validación de datos y el escape de salida— porque me dan un punto de
+partida claro de cómo estructurar y proteger mi propio proyecto en vez
+de empezar a programar sin ningún criterio.
