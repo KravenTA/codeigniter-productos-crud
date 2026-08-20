@@ -227,7 +227,7 @@ Durante la instalación en Windows surgieron varios problemas, todos resueltos:
    instala con `--no-dev`, el error es inofensivo y no afecta a la
    aplicación.
 
-   8. **Error de conexión a la base de datos** (`Access denied for user
+8. **Error de conexión a la base de datos** (`Access denied for user
    ''@'localhost'`) al levantar la aplicación, a pesar de que el `.env`
    tenía las credenciales correctas. Se diagnosticó creando un script
    temporal que comparaba `getenv()` con `$_ENV`, confirmando que
@@ -247,6 +247,18 @@ Durante la instalación en Windows surgieron varios problemas, todos resueltos:
    'username' => getenv('DB_USERNAME') ?: ($_ENV['DB_USERNAME'] ?? ''),
    'password' => getenv('DB_PASSWORD') ?: ($_ENV['DB_PASSWORD'] ?? ''),
    'database' => getenv('DB_DATABASE') ?: ($_ENV['DB_DATABASE'] ?? ''),
+```
+9. **Los links internos (`base_url()`) apuntaban al puerto equivocado**
+   (`localhost/productos/crear` en vez de `localhost:8000/...`),
+   causando un error 404. La causa: `$config['base_url']` estaba vacío
+   en `application/config/config.php`, por lo que CodeIgniter intentaba
+   autodetectar la URL base, y esa autodetección no capturaba bien el
+   puerto al tener Apache (puerto 80, usado para phpMyAdmin) corriendo
+   en paralelo con el servidor de desarrollo de PHP (puerto 8000). Se
+   resolvió configurando la URL base de forma explícita:
+
+```php
+   $config['base_url'] = 'http://localhost:8000/';
 ```
 
 ## Estructura del proyecto y flujo de una petición
@@ -340,3 +352,16 @@ Son importantes porque el proyecto de CodeIgniter que exploramos ya
 aplica varias de estas prácticas de forma real (separación MVC,
 validación y escape de datos), lo cual sirve como referencia directa
 para replicarlas en el proyecto del módulo.
+
+### Verificación en el proyecto
+
+Se revisó la configuración real del proyecto y se confirmó que ya
+aplica dos de las prácticas anteriores:
+
+- **`ENVIRONMENT`** (`index.php`, línea ~73): por defecto corre en
+  `'development'`, pero está preparado para cambiar a `'production'`
+  mediante la variable de entorno `CI_ENV` al desplegar.
+- **`csrf_protection`** (`application/config/config.php`, línea ~460):
+  está activada (`TRUE`). Los formularios del proyecto usan
+  `form_open()` en vez de `<form>` manual, por lo que CodeIgniter
+  inyecta el token CSRF automáticamente en cada uno.
