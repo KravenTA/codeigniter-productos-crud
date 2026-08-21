@@ -469,3 +469,34 @@ investigué y vi aplicadas en código real —como la separación MVC, la
 validación de datos y el escape de salida— porque me dan un punto de
 partida claro de cómo estructurar y proteger mi propio proyecto en vez
 de empezar a programar sin ningún criterio.
+
+## Ejercicio de práctica — CRUD de Clientes
+
+Siguiendo la sección "🧪 Ejercicio de práctica" de este README (parte de
+la tarea de familiarización con el stack, proyecto "Oficina del Agua"),
+se construyó un segundo CRUD completo para la entidad **Clientes**,
+replicando exactamente el mismo patrón que usa `productos`:
+
+- **Tabla**: `clientes` (`database/schema_clientes.sql`) — campos
+  `nombre`, `direccion`, `telefono`, `numero_cuenta`.
+- **Modelo**: `application/models/Cliente_model.php` — mismos métodos
+  que `Producto_model.php` (`obtener_todos`, `obtener`, `crear`,
+  `actualizar`, `eliminar`) usando Query Builder.
+- **Controlador**: `application/controllers/Clientes.php` — mismas 4
+  acciones que `Productos.php` (`index`, `crear`, `editar`, `eliminar`),
+  con validación de servidor vía `form_validation` en los 4 campos.
+- **Vistas**: `application/views/clientes/` (`index`, `crear`, `editar`)
+  — reutilizan `templates/header` y `templates/footer`, igual estilo
+  Bootstrap 5.
+- Se accede en `http://localhost:8000/index.php/clientes`.
+
+Las 4 operaciones (crear, listar, editar, eliminar) se probaron en el
+navegador contra la base de datos local, con protección CSRF activa en
+los formularios (heredada de la configuración global del proyecto).
+
+Un problema encontrado al armarlo: al crear el archivo del modelo
+(`Cliente_model.php`), CodeIgniter lanzaba el error *"No se pudo
+encontrar el modelo que especificó: Cliente_model"*. La causa fue que el
+archivo no se había guardado correctamente en `application/models/`
+(quedó sin crear la primera vez). Se resolvió creando el archivo de
+nuevo directamente en esa carpeta desde el explorador de VS Code.
