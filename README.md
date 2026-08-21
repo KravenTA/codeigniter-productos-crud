@@ -477,7 +477,7 @@ la tarea de familiarización con el stack, proyecto "Oficina del Agua"),
 se construyó un segundo CRUD completo para la entidad **Clientes**,
 replicando exactamente el mismo patrón que usa `productos`:
 
-- **Tabla**: `clientes` (`database/schema_clientes.sql`) — campos
+- **Tabla**: `clientes` (`database/schema_cliente.sql`) — campos
   `nombre`, `direccion`, `telefono`, `numero_cuenta`.
 - **Modelo**: `application/models/Cliente_model.php` — mismos métodos
   que `Producto_model.php` (`obtener_todos`, `obtener`, `crear`,
